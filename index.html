@@ -113,7 +113,6 @@
     </style>
 </head>
 <body>
-
     <div id="toast-container"></div>
 
     <!-- Ecrã de Entrada -->
@@ -172,7 +171,7 @@
             </p>
         </div>
 
-        <div class="app-version">Versão 2.1</div>
+        <div class="app-version">Versão 2.2</div>
     </div>
 
     <!-- Interface Principal -->
@@ -199,6 +198,7 @@
             <div class="tab active" data-target="panel-mapa">📊 Mapa de Cotação</div>
             <div class="tab" data-target="panel-relatorio">📄 Relatório</div>
             <div class="tab" data-target="panel-historico">📋 Histórico na Nuvem</div>
+            <div class="tab" id="tab-dashboard" data-target="panel-dashboard" style="display:none;">📈 Dashboard</div>
         </nav>
 
         <main class="content">
@@ -281,7 +281,7 @@
                                 <th style="width:5%; display:none;" class="col-lote">Lote</th>
                                 <th style="width:4%;">Qtd</th>
                                 <th style="width:4%;">Unid</th>
-                                <th style="width:20%; text-align:left;">Descrição Detalhada</th>
+                                <th style="width:16%; text-align:left;">Descrição Detalhada</th>
                                 <th class="th-cot" id="th-cot1">Cot 1</th>
                                 <th class="th-cot" id="th-cot2">Cot 2</th>
                                 <th class="th-cot" id="th-cot3">Cot 3</th>
@@ -292,7 +292,7 @@
                                 <th style="width:8%;">Média (Un.)</th>
                                 <th style="width:8%;">Mediana (Un.)</th>
                                 <th style="width:8%;">Menor (Un.)</th>
-                                <th id="th-total-item" style="width:8%;">Total (Média Aritmética)</th>
+                                <th id="th-metodologia-dinamica" style="width:10%;">Total Item (Média)</th>
                                 <th style="width:40px;"></th>
                             </tr>
                         </thead>
@@ -301,19 +301,19 @@
                 </div>
 
                 <div class="totals-grid">
-                    <div class="total-card bg-blue"><h3>Valor Total (Média)</h3><p id="t-media">R$ 0,00</p></div>
-                    <div class="total-card bg-purple"><h3>Valor Total (Mediana)</h3><p id="t-mediana">R$ 0,00</p></div>
-                    <div class="total-card bg-emerald"><h3>Valor Total (Menor)</h3><p id="t-menor">R$ 0,00</p></div>
+                    <div class="total-card bg-blue"><h3>Valor Global (Média)</h3><p id="t-media">R$ 0,00</p></div>
+                    <div class="total-card bg-purple"><h3>Valor Global (Mediana)</h3><p id="t-mediana">R$ 0,00</p></div>
+                    <div class="total-card bg-emerald"><h3>Valor Global (Menor)</h3><p id="t-menor">R$ 0,00</p></div>
                 </div>
 
-                <div id="fornecedores-info" style="display:none; flex-direction:column; gap:10px; margin-bottom: 20px;">
-                    <div style="display:flex; gap:20px;">
-                        <div class="form-group" style="flex:1;"><label>Empresas Consultadas:</label><input type="number" id="num-empresas" value="5"></div>
-                        <div class="form-group" style="flex:1;"><label>Propostas Recebidas:</label><input type="number" id="num-propostas" value="3"></div>
+                <div id="fornecedores-info" style="display:none; flex-direction: column; gap:10px; margin-bottom: 20px;">
+                    <div class="grid-2" style="display:grid; grid-template-columns: 1fr 1fr; gap:20px;">
+                        <div class="form-group"><label>Empresas Consultadas:</label><input type="number" id="num-empresas" value="5"></div>
+                        <div class="form-group"><label>Propostas Recebidas:</label><input type="number" id="num-propostas" value="3"></div>
                     </div>
-                    <div class="form-group" style="margin-bottom:0;">
-                        <label>Justificativa para cotação com fornecedores:</label>
-                        <textarea id="justificativa-fornecedores" rows="4">As cotações com fornecedores foram realizadas a partir de buscas locais, mediante sistema disponível na internet, certificando informação das características da contratação contidas no art. 4º da IN Seges 65/2021, com vistas à melhor condição comercial praticada para o objeto a ser contratado, haja visto que o Município não possui cadastro de fornecedores em sua base.</textarea>
+                    <div class="form-group">
+                        <label>Justificativa de Fornecedores:</label>
+                        <textarea id="texto-fornecedor" rows="4">As cotações com fornecedores foram realizadas a partir de buscas locais, mediante sistema disponível na internet, certificando informação das características da contratação contidas no art. 4º da IN Seges 65/2021, com vistas à melhor condição comercial praticada para o objeto a ser contratado, haja visto que o Município não possui cadastro de fornecedores em sua base.</textarea>
                     </div>
                 </div>
 
@@ -386,6 +386,25 @@
                     <div id="admin-status-container"></div>
                 </footer>
             </section>
+
+            <!-- PAINEL: DASHBOARD (ADMIN) -->
+            <section id="panel-dashboard" class="tab-panel">
+                <div style="margin-bottom:24px">
+                    <h2>📈 Dashboard de Produtividade</h2>
+                    <p style="color:#64748b; font-size:13px; margin-top: 4px;">Total de mapas de cotação registados no sistema agrupados por conta (E-mail do Cotador).</p>
+                </div>
+                <div class="table-wrap">
+                    <table id="dash-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align: left;">Conta do Cotador (E-mail)</th>
+                                <th style="width:150px; text-align:center;">Qtd. de Mapas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dash-list"></tbody>
+                    </table>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -457,11 +476,13 @@
                 
                 if (isAdmin) {
                     document.getElementById('panel-historico').classList.add('admin-active');
+                    document.getElementById('tab-dashboard').style.display = 'block';
                     if(document.getElementById('admin-status-container')) {
                        document.getElementById('admin-status-container').innerHTML = '<span style="color: var(--success); font-weight: bold; font-size: 12px;">👑 Conta de Administrador</span>';
                     }
                 } else {
                     document.getElementById('panel-historico').classList.remove('admin-active');
+                    document.getElementById('tab-dashboard').style.display = 'none';
                     if(document.getElementById('admin-status-container')) {
                         document.getElementById('admin-status-container').innerHTML = '';
                     }
@@ -545,6 +566,7 @@
             unsubHist = onSnapshot(histCol, (snap) => {
                 globalPesquisas = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 renderHistory();
+                renderDashboard();
             }, (error) => {
                 if (error.code === 'permission-denied') notify("Acesso negado: Atualize as regras de segurança do Firestore para o caminho public/data.", "error");
             });
@@ -630,12 +652,12 @@
                 <td class="r-media" style="text-align:right; font-weight:bold; font-size:12px; padding-right:4px; vertical-align:top; color: #1e3c72;">R$ 0,00</td>
                 <td class="r-mediana" style="text-align:right; font-weight:bold; font-size:12px; padding-right:4px; vertical-align:top; color: #1e3c72;">R$ 0,00</td>
                 <td class="r-menor" style="text-align:right; font-weight:bold; font-size:12px; padding-right:4px; vertical-align:top; color: #1e3c72;">R$ 0,00</td>
-                <td class="r-total-item" style="text-align:right; font-weight:bold; font-size:12px; padding-right:4px; vertical-align:top; color: var(--danger);">R$ 0,00</td>
+                <td class="r-total-met" style="text-align:right; font-weight:bold; font-size:12px; padding-right:4px; vertical-align:top; color: var(--success);">R$ 0,00</td>
                 <td style="text-align:center; vertical-align:top;"><button class="btn-danger" style="padding:4px; border-radius:4px; cursor:pointer;" onclick="this.closest('tr').remove(); window.updateTotals(); window.checkGlobalFornecedor();">🗑️</button></td>
             `;
 
             tr.querySelectorAll('.val-in').forEach(i => i.onkeyup = (e) => { e.target.value = maskMoeda(e.target.value); calcLinha(tr); });
-            tr.querySelector('.it-qtd').onchange = () => window.updateTotals(); 
+            tr.querySelector('.it-qtd').onchange = () => { calcLinha(tr); window.updateTotals(); }; 
             tr.querySelectorAll('.type-sel').forEach((sel, idx) => {
                 sel.onchange = (e) => {
                     toggleDynamic(tr, idx+1, e.target.value);
@@ -673,11 +695,14 @@
 
         function calcLinha(tr) {
             const qtdCots = parseInt(document.getElementById('sel-qtd-cots').value);
+            const qtd = parseFloat(tr.querySelector('.it-qtd').value) || 0;
             const vs = [];
+            
             for(let n=1; n<=qtdCots; n++) {
                 const v = toNum(tr.querySelector(`.c${n}`).value);
                 if(v > 0) vs.push(v);
             }
+            
             if(vs.length > 0) {
                 const avg = parseFloat((vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(2));
                 const sorted = [...vs].sort((a,b)=>a-b);
@@ -687,21 +712,19 @@
                 tr.querySelector('.r-media').textContent = toVal(avg);
                 tr.querySelector('.r-mediana').textContent = toVal(med);
                 tr.querySelector('.r-menor').textContent = toVal(min);
-
-                const qtd = parseFloat(tr.querySelector('.it-qtd').value) || 0;
-                const met = document.getElementById('sel-metodo').value || 'media';
-                let unitVal = 0;
-                if(met === 'media') unitVal = avg;
-                else if(met === 'mediana') unitVal = med;
-                else if(met === 'menor') unitVal = min;
-                else unitVal = avg;
                 
-                tr.querySelector('.r-total-item').textContent = toVal(unitVal * qtd);
+                let metValor = avg;
+                const selMet = document.getElementById('sel-metodo').value;
+                if(selMet === 'mediana') metValor = med;
+                else if(selMet === 'menor') metValor = min;
+                
+                tr.querySelector('.r-total-met').textContent = toVal(metValor * qtd);
+                
             } else {
                 tr.querySelector('.r-media').textContent = "R$ 0,00";
                 tr.querySelector('.r-mediana').textContent = "R$ 0,00";
                 tr.querySelector('.r-menor').textContent = "R$ 0,00";
-                tr.querySelector('.r-total-item').textContent = "R$ 0,00";
+                tr.querySelector('.r-total-met').textContent = "R$ 0,00";
             }
             window.updateTotals();
         }
@@ -760,7 +783,7 @@
                 fornecedores: { 
                     cons: document.getElementById('num-empresas').value, 
                     rec: document.getElementById('num-propostas').value,
-                    justificativa: document.getElementById('justificativa-fornecedores').value
+                    textoFornecedor: document.getElementById('texto-fornecedor').value
                 },
                 itens: items
             };
@@ -785,7 +808,7 @@
             document.getElementById('in-matricula').value = '';
             document.getElementById('sel-qtd-cots').value = '3';
             document.getElementById('sel-metodo').value = 'media';
-            document.getElementById('justificativa-fornecedores').value = 'As cotações com fornecedores foram realizadas a partir de buscas locais, mediante sistema disponível na internet, certificando informação das características da contratação contidas no art. 4º da IN Seges 65/2021, com vistas à melhor condição comercial praticada para o objeto a ser contratado, haja visto que o Município não possui cadastro de fornecedores em sua base.';
+            document.getElementById('texto-fornecedor').value = "As cotações com fornecedores foram realizadas a partir de buscas locais, mediante sistema disponível na internet, certificando informação das características da contratação contidas no art. 4º da IN Seges 65/2021, com vistas à melhor condição comercial praticada para o objeto a ser contratado, haja visto que o Município não possui cadastro de fornecedores em sua base.";
             
             document.getElementById('chk-lotes').checked = false;
             document.getElementById('chk-lotes').dispatchEvent(new Event('change'));
@@ -835,10 +858,15 @@
                 calcLinha(tr);
             });
         });
-
+        
         document.getElementById('sel-metodo').addEventListener('change', (e) => {
-            const metodologiaText = e.target.options[e.target.selectedIndex].text;
-            document.getElementById('th-total-item').textContent = 'Total (' + metodologiaText + ')';
+            const met = e.target.value;
+            let text = 'Média';
+            if(met === 'mediana') text = 'Mediana';
+            if(met === 'menor') text = 'Menor Preço';
+            if(met === 'outra') text = 'Outra';
+            document.getElementById('th-metodologia-dinamica').textContent = `Total Item (${text})`;
+            
             document.querySelectorAll('#items-table tbody tr').forEach(tr => calcLinha(tr));
         });
 
@@ -853,13 +881,18 @@
             let numCots = parseInt(d.qtdCots);
             const numControleRaw = document.getElementById('display-num-controle').childNodes[0].nodeValue.trim();
             
-            // Obter e formatar o valor total correspondente à metodologia selecionada
-            let totalStr = 'R$ 0,00';
-            if (d.metodologia === 'media') totalStr = document.getElementById('t-media').textContent;
-            else if (d.metodologia === 'mediana') totalStr = document.getElementById('t-mediana').textContent;
-            else if (d.metodologia === 'menor') totalStr = document.getElementById('t-menor').textContent;
-            else totalStr = document.getElementById('t-media').textContent; // Fallback se 'outra'
-
+            // Calcula Total Global de acordo com a Metodologia Escolhida para o cabeçalho
+            let grandTotalMetodologia = 0;
+            d.itens.forEach(it => {
+                const vs = (it.cots || []).map(c => toNum(c.valor)).filter(v => v > 0);
+                let u = 0;
+                if(d.metodologia === 'media' && vs.length > 0) u = parseFloat((vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(2));
+                else if(d.metodologia === 'mediana' && vs.length > 0) { const s = [...vs].sort((a,b)=>a-b); u = s.length%2===0? parseFloat(((s[s.length/2-1]+s[s.length/2])/2).toFixed(2)) : s[Math.floor(s.length/2)]; }
+                else if(vs.length > 0) u = Math.min(...vs);
+                
+                grandTotalMetodologia += parseFloat((u * (parseFloat(it.qtd) || 0)).toFixed(2));
+            });
+            
             const mapWrap = document.querySelector('.table-wrap');
             const clone = mapWrap.cloneNode(true);
             
@@ -898,7 +931,7 @@
 
             clone.querySelectorAll('tr').forEach(tr => {
                 if (tr.lastElementChild) {
-                    tr.removeChild(tr.lastElementChild);
+                    tr.removeChild(tr.lastElementChild); // Remove o botão de apagar
                 }
             });
 
@@ -907,7 +940,7 @@
                 el.style.minWidth = '';
                 el.style.maxWidth = '';
                 
-                if(el.classList.contains('r-media') || el.classList.contains('r-mediana') || el.classList.contains('r-menor') || el.classList.contains('r-total-item')) {
+                if(el.classList.contains('r-media') || el.classList.contains('r-mediana') || el.classList.contains('r-menor') || el.classList.contains('r-total-met')) {
                     el.style.whiteSpace = 'nowrap';
                     el.style.fontSize = '1em';
                 }
@@ -970,12 +1003,9 @@
                     <p><strong>Nº Controle:</strong> ${numControleRaw !== 'Não salvo' ? numControleRaw : 'Gerado automaticamente ao salvar'}</p>
                     <p><strong>Objeto:</strong> ${d.objeto}</p>
                     <p><strong>Metodologia Principal:</strong> ${metodologiaText}</p>
+                    <p><strong>Valor Total Global da Pesquisa (${metodologiaText}):</strong> ${toVal(grandTotalMetodologia)}</p>
                 </div>
                 ${mapTableHTML}
-                <div style="margin-top:10px; text-align:right; font-size:1.1em; padding:6px; background:#f0f0f0; border:1px solid #000; display:inline-block; float:right;">
-                    <strong>VALOR TOTAL (${metodologiaText.toUpperCase()}): ${totalStr}</strong>
-                </div>
-                <div style="clear:both;"></div>
                 <div class="signature">
                     <p>_________________________________________</p>
                     <p>Assinatura do Responsável</p>
@@ -993,7 +1023,6 @@
             }
         };
 
-        // --- HISTORY & UI ---
         function renderHistory() {
             const search = document.getElementById('hist-search').value.toLowerCase();
             const displayList = isAdmin ? globalPesquisas : globalPesquisas.filter(p => p.ownerId === currentUser.uid);
@@ -1014,6 +1043,38 @@
                     </td>
                 </tr>`;
             }).join('');
+        }
+
+        function renderDashboard() {
+            if (!isAdmin) return;
+            
+            const contagem = {};
+            globalPesquisas.forEach(p => {
+                // Agrupa pelo e-mail da conta que gerou o mapa (identificação exata do utilizador)
+                let nomeCotador = p.ownerEmail || "Desconhecido";
+                
+                if (!contagem[nomeCotador]) contagem[nomeCotador] = 0;
+                contagem[nomeCotador]++;
+            });
+
+            const tbody = document.getElementById('dash-list');
+            tbody.innerHTML = '';
+            
+            const sorted = Object.entries(contagem).sort((a,b) => b[1] - a[1]);
+            
+            if(sorted.length === 0) {
+                 tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding: 20px; color:#94a3b8;">Nenhum mapa registado ainda.</td></tr>`;
+                 return;
+            }
+
+            sorted.forEach(([nome, qtd]) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="padding: 12px; font-size: 14px;"><strong>${nome}</strong></td>
+                        <td style="text-align:center; padding: 12px; font-size: 16px; font-weight: 800; color: var(--primary); background: #f8fafc;">${qtd}</td>
+                    </tr>
+                `;
+            });
         }
 
         function calcTotal(p, m) {
@@ -1074,8 +1135,8 @@
                     if (p.fornecedores) {
                         document.getElementById('num-empresas').value = p.fornecedores.cons || 5;
                         document.getElementById('num-propostas').value = p.fornecedores.rec || 3;
-                        if(p.fornecedores.justificativa) {
-                            document.getElementById('justificativa-fornecedores').value = p.fornecedores.justificativa;
+                        if(p.fornecedores.textoFornecedor) {
+                            document.getElementById('texto-fornecedor').value = p.fornecedores.textoFornecedor;
                         }
                     }
 
@@ -1237,7 +1298,6 @@
             const mOutra = d.metodologia === 'outra' ? '(X)' : '( )';
             
             let metName = d.metodologia === 'media' ? 'média aritmética' : d.metodologia === 'mediana' ? 'mediana' : d.metodologia === 'menor' ? 'menor preço' : 'outra';
-            const metodologiaTextLabel = document.getElementById('sel-metodo').options[document.getElementById('sel-metodo').selectedIndex].text;
 
             const hasI = usedTypes.has('painel') ? '(X)' : '( )';
             const hasII = usedTypes.has('similar') ? '(X)' : '( )';
@@ -1389,8 +1449,8 @@
                 h += `</tbody></table>
                       <div style="font-size:1em; margin-top:10px;">
                           <p style="margin:2px 0;"><strong>Justificativas para a escolha de cada fornecedor:</strong></p>
-                          <p style="margin:2px 0 2px 1.5em; text-align: justify;">a) ${d.fornecedores.justificativa || 'As cotações com fornecedores foram realizadas a partir de buscas locais, mediante sistema disponível na internet, certificando informação das características da contratação contidas no art. 4º da IN Seges 65/2021, com vistas à melhor condição comercial praticada para o objeto a ser contratado, haja visto que o Município não possui cadastro de fornecedores em sua base.'}</p>
-                          <p style="margin:2px 0 2px 1.5em; text-align: justify;">b) Cotações realizadas mediante e-mail para (${d.fornecedores.cons}) empresas, retornando (${d.fornecedores.rec}) propostas válidas.</p>
+                          <p style="margin:2px 0 2px 1.5em; text-align: justify;">${(d.fornecedores.textoFornecedor || '').replace(/\n/g, '<br>')}</p>
+                          <p style="margin:2px 0 2px 1.5em;">Cotações realizadas mediante e-mail para (${d.fornecedores.cons}) empresas, retornando (${d.fornecedores.rec}) propostas válidas.</p>
                       </div>`;
             } else { h += txtNaoUtilizado; }
 
@@ -1438,7 +1498,7 @@
 
             h += `</tbody></table>
             <div style="margin-top:10px; text-align:right; font-size:1.4em; padding:6px; background:#f8fafc; border:1px solid #000; display:inline-block; float:right;">
-                <strong>VALOR TOTAL GLOBAL (${metodologiaTextLabel.toUpperCase()}): ${toVal(grand)}</strong>
+                <strong>VALOR TOTAL GLOBAL (${metName.toUpperCase()}): ${toVal(grand)}</strong>
             </div>
             <div style="clear:both;"></div>
 
